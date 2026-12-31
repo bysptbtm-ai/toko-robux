@@ -49,6 +49,7 @@ model Order {
   status String @default("PENDING")
   midtransOrderId String? @unique
   paymentUrl String?
+  paymentToken String?
   paidAt DateTime?
   deletedAt DateTime?
   createdAt DateTime @default(now())

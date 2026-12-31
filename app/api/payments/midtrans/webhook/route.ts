@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
 
-  const serverKey = process.env.MIDTRANS_SERVER_KEY ?? "";
+  const serverKey = (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
   if (!serverKey) return NextResponse.json({ error: "MIDTRANS_NOT_CONFIGURED" }, { status: 500 });
 
   const orderId = String(body.order_id ?? "");
@@ -19,11 +19,10 @@ export async function POST(req: Request) {
   const expected = createHash("sha512").update(orderId + statusCode + grossAmount + serverKey).digest("hex");
   const sigBuf = Buffer.from(signature);
   const expBuf = Buffer.from(expected);
-  if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
-    return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
-  }
+  const sigOk = sigBuf.length === expBuf.length && timingSafeEqual(sigBuf, expBuf);
+  console.log("[midtrans-webhook]", orderId, statusCode, grossAmount, String(body.transaction_status ?? ""), "sig", sigOk, "keyLen", serverKey.length);
+  if (!sigOk) return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
 
-  console.log("[midtrans-webhook]", orderId, statusCode, grossAmount, String(body.transaction_status ?? ""));
   const order = await prisma.order.findFirst({ where: { orderNumber: orderId, deletedAt: null } });
   if (!order) return NextResponse.json({ ok: true, ignored: "ORDER_NOT_FOUND" });
 

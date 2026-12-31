@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { payWithSnap } from "@/app/lib/snap";
 
 
 
@@ -75,7 +76,21 @@ export function RobuxCheckout({ sold, pricePerRobux, normalPerRobux }: { sold: n
       const res = await fetch("/api/orders/robux", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ robuxAmount: amount, robloxUsername: username.trim(), waNumber: waNumber.trim(), payMethod }) });
       const d = await res.json().catch(() => null);
       if (!res.ok) throw new Error(d?.message || "Gagal membuat pesanan");
-      router.push(`/pesanan/${d.order.orderNumber}`);
+      const orderNumber = d.order.orderNumber as string;
+
+      const payRes = await fetch("/api/payments/midtrans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber }) });
+      const pay = await payRes.json().catch(() => null);
+      if (!payRes.ok) throw new Error(pay?.message || "Gagal memulai pembayaran");
+
+      if (pay?.token) {
+        try {
+          await payWithSnap({ token: String(pay.token), clientKey: String(pay.clientKey ?? ""), isProduction: Boolean(pay.isProduction) });
+          router.push(`/pesanan/${orderNumber}`);
+          return;
+        } catch { /* fallback ke redirect */ }
+      }
+      if (pay?.redirectUrl) { window.location.href = pay.redirectUrl; return; }
+      throw new Error("URL pembayaran tidak tersedia");
     } catch (e) { setErr(e instanceof Error ? e.message : "Gagal"); setBusy(false); }
   }
   useEffect(() => {
