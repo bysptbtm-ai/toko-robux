@@ -14,6 +14,7 @@ export async function POST(req: Request) {
   const order = await prisma.order.findFirst({ where: { orderNumber, userId: user.id, deletedAt: null } });
   if (!order) return NextResponse.json({ error: "NOT_FOUND", message: "Pesanan tidak ditemukan" }, { status: 404 });
   if (order.status !== "PENDING") return NextResponse.json({ error: "INVALID_STATUS", message: "Pesanan ini tidak bisa dibayar" }, { status: 409 });
+  if (order.paymentUrl) return NextResponse.json({ ok: true, redirectUrl: order.paymentUrl });
 
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
   if (!serverKey) return NextResponse.json({ error: "MIDTRANS_NOT_CONFIGURED", message: "Server key Midtrans belum diisi" }, { status: 500 });

@@ -6,7 +6,7 @@ import { getCurrentOwner } from "@/app/lib/auth";
 const schema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(300).optional().default(""),
-  imageUrl: z.string().trim().max(300).optional().default(""),
+  imageUrl: z.string().trim().max(3000000).optional().default(""),
   price: z.coerce.number().int().min(0).max(100000000).optional().default(0),
   stock: z.coerce.number().int().min(0).max(1000000).optional().default(0),
   active: z.boolean().optional(),
