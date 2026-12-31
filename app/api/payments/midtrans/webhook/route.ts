@@ -23,8 +23,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
   }
 
+  console.log("[midtrans-webhook]", orderId, statusCode, grossAmount, String(body.transaction_status ?? ""));
   const order = await prisma.order.findFirst({ where: { orderNumber: orderId, deletedAt: null } });
-  if (!order) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
+  if (!order) return NextResponse.json({ ok: true, ignored: "ORDER_NOT_FOUND" });
 
   if (Math.round(Number(grossAmount)) !== order.price) {
     return NextResponse.json({ error: "AMOUNT_MISMATCH" }, { status: 400 });
