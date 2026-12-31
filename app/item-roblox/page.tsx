@@ -3,7 +3,8 @@ import { ItemList } from "./ItemList";
 
 export const dynamic = "force-dynamic";
 
-export default async function ItemRobloxPage() {
+export default async function ItemRobloxPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const sp = await searchParams;
   const items = await prisma.limitedItem.findMany({ where: { deletedAt: null, active: true }, orderBy: { createdAt: "desc" } });
-  return <ItemList items={items.map((i) => ({ id: i.id, name: i.name, desc: i.description ?? "", image: i.imageUrl ?? "" }))} />;
+  return <ItemList initialQ={sp?.q ?? ""} items={items.map((i) => ({ id: i.id, name: i.name, desc: i.description ?? "", image: i.imageUrl ?? "" }))} />;
 }

@@ -72,7 +72,7 @@ export function RobuxCheckout({ sold, pricePerRobux, normalPerRobux }: { sold: n
     if (missing.length > 0) { setErr("Belum lengkap: " + missing.join(", ")); return; }
     setBusy(true);
     try {
-      const res = await fetch("/api/orders/robux", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ robuxAmount: amount, robloxUsername: username.trim() }) });
+      const res = await fetch("/api/orders/robux", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ robuxAmount: amount, robloxUsername: username.trim(), waNumber: waNumber.trim(), payMethod }) });
       const d = await res.json().catch(() => null);
       if (!res.ok) throw new Error(d?.message || "Gagal membuat pesanan");
       router.push(`/pesanan/${d.order.orderNumber}`);

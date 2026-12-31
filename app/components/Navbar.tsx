@@ -19,7 +19,7 @@ export async function Navbar() {
           <span className="rounded-xl bg-gradient-to-br from-[#2168E8] to-[#18B6D8] px-3 py-2 text-[16px] font-black text-white">TokoRobux</span>
         </Link>
 
-        <form action="/" className="ml-1 hidden min-w-0 flex-1 md:block">
+        <form action="/item-roblox" className="ml-1 hidden min-w-0 flex-1 md:block">
           <label className="flex h-11 items-center gap-3 rounded-xl border border-slate-200 bg-[#F4F6FA] px-4 text-slate-500 transition focus-within:border-blue-300 focus-within:bg-white">
             <span aria-hidden="true">⌕</span>
             <input name="q" placeholder="Cari Robux atau item Roblox..." className="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400" />

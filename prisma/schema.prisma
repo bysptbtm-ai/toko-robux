@@ -44,6 +44,8 @@ model Order {
   robuxAmount Int
   price Int
   robloxUsername String
+  waNumber String?
+  payMethod String?
   status String @default("PENDING")
   midtransOrderId String? @unique
   paymentUrl String?

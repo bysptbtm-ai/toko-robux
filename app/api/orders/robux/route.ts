@@ -5,10 +5,11 @@ import { prisma } from "@/app/lib/db";
 import { getCurrentUser } from "@/app/lib/auth";
 import { getPriceSettings } from "@/app/lib/settings";
 
-
 const schema = z.object({
   robuxAmount: z.coerce.number().int().min(10, "Minimal 10 Robux").max(5000, "Maksimal 5.000 Robux").refine((n) => n % 10 === 0, "Harus kelipatan 10 Robux"),
   robloxUsername: z.string().trim().regex(/^[A-Za-z0-9_]{3,20}$/, "Username Roblox tidak valid (3-20)"),
+  waNumber: z.string().trim().max(20).optional().default(""),
+  payMethod: z.enum(["qris", "va"]).optional(),
 });
 
 function makeOrderNumber() {
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
   const { pricePerRobux } = await getPriceSettings();
   const price = p.data.robuxAmount * pricePerRobux;
   const order = await prisma.order.create({
-    data: { orderNumber: makeOrderNumber(), userId: user.id, productId: null, productName: "Top Up Robux", robuxAmount: p.data.robuxAmount, price, robloxUsername: p.data.robloxUsername, status: "PENDING" },
+    data: { orderNumber: makeOrderNumber(), userId: user.id, productId: null, productName: "Top Up Robux", robuxAmount: p.data.robuxAmount, price, robloxUsername: p.data.robloxUsername, waNumber: p.data.waNumber || null, payMethod: p.data.payMethod ?? null, status: "PENDING" },
   });
 
   return NextResponse.json({ ok: true, order: { orderNumber: order.orderNumber, price: order.price } }, { status: 201 });

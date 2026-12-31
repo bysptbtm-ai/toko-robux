@@ -6,8 +6,8 @@ import { useMemo, useState } from "react";
 
 type Item = { id: string; name: string; desc: string; image: string };
 
-export function ItemList({ items }: { items: Item[] }) {
-  const [q, setQ] = useState("");
+export function ItemList({ items, initialQ = "" }: { items: Item[]; initialQ?: string }) {
+  const [q, setQ] = useState(initialQ);
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return s ? items.filter((it) => it.name.toLowerCase().includes(s) || it.desc.toLowerCase().includes(s)) : items;
