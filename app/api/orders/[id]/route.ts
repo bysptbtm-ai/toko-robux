@@ -1,21 +1,33 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/app/lib/db";
 import { getCurrentOwner } from "@/app/lib/auth";
 
-const allowed = ["PAID", "COMPLETED", "CANCELLED"];
+const schema = z.object({
+  status: z.enum(["PAID", "COMPLETED", "CANCELLED"]),
+  proofUrl: z.string().trim().max(3000000).optional(),
+});
 
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const owner = await getCurrentOwner();
   if (!owner) return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   const { id } = await ctx.params;
 
-  const body = (await req.json().catch(() => null)) as { status?: string } | null;
-  const status = body?.status ?? "";
-  if (!allowed.includes(status)) return NextResponse.json({ error: "INVALID_STATUS" }, { status: 400 });
+  let body: unknown;
+  try { body = await req.json(); } catch { return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 }); }
+  const p = schema.safeParse(body);
+  if (!p.success) return NextResponse.json({ error: "VALIDATION", message: p.error.issues[0]?.message ?? "Data tidak valid" }, { status: 400 });
 
   const order = await prisma.order.findFirst({ where: { id, deletedAt: null } });
   if (!order) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
 
-  const updated = await prisma.order.update({ where: { id }, data: { status, ...(status === "PAID" ? { paidAt: new Date() } : {}) } });
+  const updated = await prisma.order.update({
+    where: { id },
+    data: {
+      status: p.data.status,
+      ...(p.data.status === "PAID" ? { paidAt: order.paidAt ?? new Date() } : {}),
+      ...(p.data.status === "COMPLETED" ? { completedAt: new Date(), proofUrl: p.data.proofUrl || order.proofUrl } : {}),
+    },
+  });
   return NextResponse.json({ ok: true, order: { id: updated.id, status: updated.status } });
 }
