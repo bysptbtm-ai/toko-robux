@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "toko-robux",
   "version": "0.1.0",
   "private": true,
@@ -30,6 +30,6 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.18",
     "typescript": "^5"
-  },
-  "build": ""
+  }
 }
+
