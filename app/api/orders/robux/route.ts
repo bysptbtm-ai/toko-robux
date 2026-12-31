@@ -3,8 +3,8 @@ import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/app/lib/db";
 import { getCurrentUser } from "@/app/lib/auth";
+import { getPriceSettings } from "@/app/lib/settings";
 
-export const PRICE_PER_ROBUX = 150;
 
 const schema = z.object({
   robuxAmount: z.coerce.number().int().min(10, "Minimal 10 Robux").max(5000, "Maksimal 5.000 Robux").refine((n) => n % 10 === 0, "Harus kelipatan 10 Robux"),
@@ -40,7 +40,8 @@ export async function POST(req: Request) {
   }
   if (!robloxUser) return NextResponse.json({ error: "ROBLOX_USER_NOT_FOUND", message: "Username Roblox tidak ditemukan" }, { status: 400 });
 
-  const price = p.data.robuxAmount * PRICE_PER_ROBUX;
+  const { pricePerRobux } = await getPriceSettings();
+  const price = p.data.robuxAmount * pricePerRobux;
   const order = await prisma.order.create({
     data: { orderNumber: makeOrderNumber(), userId: user.id, productId: null, productName: "Top Up Robux", robuxAmount: p.data.robuxAmount, price, robloxUsername: p.data.robloxUsername, status: "PENDING" },
   });

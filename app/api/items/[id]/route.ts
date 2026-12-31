@@ -8,6 +8,7 @@ const schema = z.object({
   description: z.string().trim().max(300).optional().default(""),
   imageUrl: z.string().trim().max(300).optional().default(""),
   price: z.coerce.number().int().min(0).max(100000000).optional().default(0),
+  stock: z.coerce.number().int().min(0).max(1000000).optional().default(0),
   active: z.boolean().optional(),
 });
 
@@ -24,7 +25,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   const existing = await prisma.limitedItem.findFirst({ where: { id, deletedAt: null } });
   if (!existing) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
 
-  const item = await prisma.limitedItem.update({ where: { id }, data: { name: p.data.name, description: p.data.description || null, imageUrl: p.data.imageUrl || null, price: p.data.price || null, active: p.data.active ?? existing.active } });
+  const item = await prisma.limitedItem.update({ where: { id }, data: { name: p.data.name, description: p.data.description || null, imageUrl: p.data.imageUrl || null, price: p.data.price || null, stock: p.data.stock || 0, active: p.data.active ?? existing.active } });
   return NextResponse.json({ ok: true, item });
 }
 

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const PRICE_PER_ROBUX = 150;
-const NORMAL_PER_ROBUX = 200;
+
+
 const PRESETS = [100, 500, 1000, 2000, 5000];
 
 type Profile = { id: number; name: string; displayName: string; avatarUrl: string | null };
@@ -23,7 +23,7 @@ function Step({ n, title, sub }: { n: number; title: string; sub: string }) {
   );
 }
 
-export function RobuxCheckout({ sold }: { sold: number }) {
+export function RobuxCheckout({ sold, pricePerRobux, normalPerRobux }: { sold: number; pricePerRobux: number; normalPerRobux: number }) {
   const router = useRouter();
   const [amountText, setAmountText] = useState("500");
   const [username, setUsername] = useState("");
@@ -40,8 +40,8 @@ export function RobuxCheckout({ sold }: { sold: number }) {
 
   const amount = Number(amountText);
   const amountValid = Number.isInteger(amount) && amount >= 10 && amount <= 5000 && amount % 10 === 0;
-  const price = amountValid ? amount * PRICE_PER_ROBUX : 0;
-  const normalPrice = amountValid ? amount * NORMAL_PER_ROBUX : 0;
+  const price = amountValid ? amount * pricePerRobux : 0;
+  const normalPrice = amountValid ? amount * normalPerRobux : 0;
   const saving = normalPrice > 0 ? Math.round((1 - price / normalPrice) * 100) : 0;
   const waValid = /^(\+62|62|0)8\d{7,12}$/.test(waNumber.replace(/[\s-]/g, ""));
 
@@ -179,7 +179,7 @@ export function RobuxCheckout({ sold }: { sold: number }) {
             </div>
             <dl className="mt-4 space-y-2 text-[12px]">
               <div className="flex justify-between"><dt className="text-slate-500">Produk</dt><dd className="font-semibold">Via Username</dd></div>
-              <div className="flex justify-between"><dt className="text-slate-500">Harga per Robux</dt><dd className="font-semibold">Rp {PRICE_PER_ROBUX.toLocaleString("id-ID")}</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-500">Harga per Robux</dt><dd className="font-semibold">Rp {pricePerRobux.toLocaleString("id-ID")}</dd></div>
               <div className="flex justify-between"><dt className="text-slate-500">Jumlah Robux</dt><dd className="font-semibold">{amountValid ? amount.toLocaleString("id-ID") : "-"} Robux</dd></div>
               <div className="flex justify-between"><dt className="text-slate-500">Harga normal</dt><dd className="text-slate-400 line-through">Rp {normalPrice.toLocaleString("id-ID")}</dd></div>
               <div className="flex justify-between border-t border-[#E7ECF7] pt-2"><dt className="text-slate-500">Subtotal</dt><dd className="flex items-center gap-1 font-black text-[#252A41]">Rp {price.toLocaleString("id-ID")}{saving > 0 ? <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">Hemat {saving}%</span> : null}</dd></div>

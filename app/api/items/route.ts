@@ -8,6 +8,7 @@ const schema = z.object({
   description: z.string().trim().max(300).optional().default(""),
   imageUrl: z.string().trim().max(300).optional().default(""),
   price: z.coerce.number().int().min(0).max(100000000).optional().default(0),
+  stock: z.coerce.number().int().min(0).max(1000000).optional().default(0),
 });
 
 export async function GET() {
@@ -24,6 +25,6 @@ export async function POST(req: Request) {
   const p = schema.safeParse(body);
   if (!p.success) return NextResponse.json({ error: "VALIDATION", message: p.error.issues[0]?.message ?? "Data tidak valid" }, { status: 400 });
 
-  const item = await prisma.limitedItem.create({ data: { name: p.data.name, description: p.data.description || null, imageUrl: p.data.imageUrl || null, price: p.data.price || null } });
+  const item = await prisma.limitedItem.create({ data: { name: p.data.name, description: p.data.description || null, imageUrl: p.data.imageUrl || null, price: p.data.price || null, stock: p.data.stock || 0 } });
   return NextResponse.json({ ok: true, item }, { status: 201 });
 }

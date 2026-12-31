@@ -1,3 +1,4 @@
+﻿/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import Image from "next/image";
@@ -35,7 +36,11 @@ export function ItemList({ items }: { items: Item[] }) {
               {list.map((it) => (
                 <div key={it.id} className="sobuxx-hover overflow-hidden rounded-2xl border border-[#DDE7F7] bg-white shadow-[0_8px_22px_rgba(19,43,82,.06)]">
                   <div className="relative aspect-square bg-[#EEF3FB]">
-                    {it.image ? <Image src={it.image} alt={it.name} fill sizes="(max-width: 640px) 100vw, 25vw" className="object-contain p-3" /> : null}
+                    {it.image ? (
+                      it.image.startsWith("data:")
+                        ? <img src={it.image} alt={it.name} className="h-full w-full object-contain p-3" />
+                        : <Image src={it.image} alt={it.name} fill sizes="(max-width: 640px) 100vw, 25vw" className="object-contain p-3" />
+                    ) : null}
                   </div>
                   <div className="p-4">
                     <p className="text-[13px] font-black text-[#17243C]">{it.name}</p>

@@ -14,7 +14,6 @@ export function Footer() {
           <div className="mt-4 space-y-3 text-sm text-blue-100/75">
             <Link className="block transition hover:translate-x-1 hover:text-cyan-200" href="/">Beranda</Link>
             <Link className="block transition hover:translate-x-1 hover:text-cyan-200" href="/robux">Top Up Robux</Link>
-            <Link className="block transition hover:translate-x-1 hover:text-cyan-200" href="/request">Request</Link>
             <Link className="block transition hover:translate-x-1 hover:text-cyan-200" href="/pesanan">Pesanan</Link>
           </div>
         </div>
