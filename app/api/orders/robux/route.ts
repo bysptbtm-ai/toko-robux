@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { randomBytes } from "node:crypto";
+import { prisma } from "@/app/lib/db";
+import { getCurrentUser } from "@/app/lib/auth";
+
+export const PRICE_PER_ROBUX = 150;
+
+const schema = z.object({
+  robuxAmount: z.coerce.number().int().min(10, "Minimal 10 Robux").max(5000, "Maksimal 5.000 Robux").refine((n) => n % 10 === 0, "Harus kelipatan 10 Robux"),
+  robloxUsername: z.string().trim().regex(/^[A-Za-z0-9_]{3,20}$/, "Username Roblox tidak valid (3-20)"),
+});
+
+function makeOrderNumber() {
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  return `TRX-${ymd}-${randomBytes(3).toString("hex").toUpperCase()}`;
+}
+
+export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "UNAUTHORIZED", message: "Silakan login dulu" }, { status: 401 });
+
+  let body: unknown;
+  try { body = await req.json(); } catch { return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 }); }
+  const p = schema.safeParse(body);
+  if (!p.success) return NextResponse.json({ error: "VALIDATION", message: p.error.issues[0]?.message ?? "Data tidak valid" }, { status: 400 });
+
+  let robloxUser: { id: number } | null = null;
+  try {
+    const r = await fetch("https://users.roblox.com/v1/usernames/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ usernames: [p.data.robloxUsername], excludeBannedUsers: true }),
+    });
+    const j = (await r.json()) as { data?: Array<{ id: number }> };
+    robloxUser = j.data?.[0] ?? null;
+  } catch {
+    return NextResponse.json({ error: "ROBLOX_API_ERROR", message: "Gagal verifikasi username ke Roblox" }, { status: 502 });
+  }
+  if (!robloxUser) return NextResponse.json({ error: "ROBLOX_USER_NOT_FOUND", message: "Username Roblox tidak ditemukan" }, { status: 400 });
+
+  const price = p.data.robuxAmount * PRICE_PER_ROBUX;
+  const order = await prisma.order.create({
+    data: { orderNumber: makeOrderNumber(), userId: user.id, productId: null, productName: "Top Up Robux", robuxAmount: p.data.robuxAmount, price, robloxUsername: p.data.robloxUsername, status: "PENDING" },
+  });
+
+  return NextResponse.json({ ok: true, order: { orderNumber: order.orderNumber, price: order.price } }, { status: 201 });
+}
