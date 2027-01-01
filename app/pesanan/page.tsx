@@ -83,7 +83,7 @@ export default async function PesananPage({ searchParams }: { searchParams: Prom
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold text-[#94A3B8]">{new Date(o.createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</p>
                     <p className="mt-1 break-all text-[14px] font-black text-[#121518]">{o.orderNumber}</p>
-                    <p className="mt-1 text-[12px] text-[#64748B]">{o.productName} · {o.robuxAmount} Robux · @{o.robloxUsername}</p>
+                    <p className="mt-1 text-[12px] text-[#64748B]">{o.productName} · {o.itemId ? "1 item" : `${o.robuxAmount} Robux`} · @{o.robloxUsername}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span className={`rounded-full px-3 py-1.5 text-[10px] font-black ${statusStyle(o.status)}`}>{STATUS_LABEL[o.status] ?? o.status}</span>

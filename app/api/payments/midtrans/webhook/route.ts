@@ -37,7 +37,10 @@ export async function POST(req: Request) {
     if (trx === "settlement" || (trx === "capture" && (fraud === "accept" || fraud === ""))) {
       await prisma.order.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "PAID", paidAt: new Date() } });
     } else if (trx === "expire" || trx === "cancel" || trx === "deny") {
-      await prisma.order.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+      const res = await prisma.order.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+      if (res.count > 0 && order.itemId) {
+        await prisma.limitedItem.update({ where: { id: order.itemId }, data: { stock: { increment: 1 } } }).catch(() => undefined);
+      }
     }
   }
 

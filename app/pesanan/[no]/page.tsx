@@ -55,7 +55,7 @@ export default async function PesananDetailPage({ params }: { params: Promise<{ 
           <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2 border-t border-[#EEF3FB] pt-5 text-[12px] sm:grid-cols-2">
             <div className="flex justify-between gap-2"><dt className="text-slate-500">Order ID</dt><dd className="font-semibold">{order.orderNumber}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-slate-500">Produk</dt><dd className="font-semibold">{order.productName}</dd></div>
-            <div className="flex justify-between gap-2"><dt className="text-slate-500">Jumlah</dt><dd className="font-semibold">{order.robuxAmount} R$</dd></div>
+            <div className="flex justify-between gap-2"><dt className="text-slate-500">Jumlah</dt><dd className="font-semibold">{order.itemId ? "1 item" : `${order.robuxAmount} R$`}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-slate-500">Tujuan</dt><dd className="font-semibold">@{order.robloxUsername}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-slate-500">Harga</dt><dd className="font-semibold">{rupiah(order.price)}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-slate-500">Metode</dt><dd className="font-semibold uppercase">{order.payMethod ?? "-"}</dd></div>

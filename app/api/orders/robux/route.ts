@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   const { pricePerRobux } = await getPriceSettings();
   const price = p.data.robuxAmount * pricePerRobux;
   const order = await prisma.order.create({
-    data: { orderNumber: makeOrderNumber(), userId: user.id, productId: null, productName: "Top Up Robux", robuxAmount: p.data.robuxAmount, price, robloxUsername: p.data.robloxUsername, waNumber: p.data.waNumber || null, payMethod: p.data.payMethod ?? null, status: "PENDING" },
+    data: { orderNumber: makeOrderNumber(), userId: user.id, productName: "Top Up Robux", robuxAmount: p.data.robuxAmount, price, robloxUsername: p.data.robloxUsername, waNumber: p.data.waNumber || null, payMethod: p.data.payMethod ?? null, status: "PENDING" },
   });
 
   return NextResponse.json({ ok: true, order: { orderNumber: order.orderNumber, price: order.price } }, { status: 201 });

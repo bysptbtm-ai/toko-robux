@@ -1,6 +1,6 @@
 import { prisma } from "./db";
 
-export async function syncPendingOrder(order: { id: string; orderNumber: string; status: string }) {
+export async function syncPendingOrder(order: { id: string; orderNumber: string; status: string; itemId?: string | null }) {
   if (order.status !== "PENDING") return;
   const serverKey = (process.env.MIDTRANS_SERVER_KEY ?? "").trim();
   if (!serverKey) return;
@@ -17,7 +17,10 @@ export async function syncPendingOrder(order: { id: string; orderNumber: string;
     if (trx === "settlement" || (trx === "capture" && (fraud === "accept" || fraud === ""))) {
       await prisma.order.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "PAID", paidAt: new Date() } });
     } else if (trx === "expire" || trx === "cancel" || trx === "deny") {
-      await prisma.order.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+      const r = await prisma.order.updateMany({ where: { id: order.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+      if (r.count > 0 && order.itemId) {
+        await prisma.limitedItem.update({ where: { id: order.itemId }, data: { stock: { increment: 1 } } }).catch(() => undefined);
+      }
     }
   } catch { /* abaikan */ }
 }

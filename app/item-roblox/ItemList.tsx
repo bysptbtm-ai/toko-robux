@@ -2,16 +2,57 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { payWithSnap } from "@/app/lib/snap";
 
 type Item = { id: string; name: string; desc: string; image: string; price: number; stock: number };
 
+function rupiah(n: number) {
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n || 0);
+}
+
 export function ItemList({ items, initialQ = "" }: { items: Item[]; initialQ?: string }) {
+  const router = useRouter();
   const [q, setQ] = useState(initialQ);
+  const [buy, setBuy] = useState<Item | null>(null);
+  const [username, setUsername] = useState("");
+  const [wa, setWa] = useState("");
+  const [payMethod, setPayMethod] = useState<"qris" | "va">("qris");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return s ? items.filter((it) => it.name.toLowerCase().includes(s) || it.desc.toLowerCase().includes(s)) : items;
   }, [q, items]);
+
+  async function submitBuy() {
+    if (!buy) return;
+    setErr("");
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username.trim())) { setErr("Username Roblox tidak valid (3-20 huruf/angka/_)"); return; }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/orders/item", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itemId: buy.id, robloxUsername: username.trim(), waNumber: wa.trim(), payMethod }) });
+      const d = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(d?.message || "Gagal membuat pesanan");
+      const orderNumber = d.order.orderNumber as string;
+
+      const payRes = await fetch("/api/payments/midtrans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderNumber }) });
+      const pay = await payRes.json().catch(() => null);
+      if (!payRes.ok) throw new Error(pay?.message || "Gagal memulai pembayaran");
+
+      if (pay?.token) {
+        try {
+          await payWithSnap({ token: String(pay.token), clientKey: String(pay.clientKey ?? ""), isProduction: Boolean(pay.isProduction) });
+          router.push(`/pesanan/${orderNumber}`);
+          return;
+        } catch { /* fallback */ }
+      }
+      if (pay?.redirectUrl) { window.location.href = pay.redirectUrl; return; }
+      throw new Error("URL pembayaran tidak tersedia");
+    } catch (e) { setErr(e instanceof Error ? e.message : "Gagal"); setBusy(false); }
+  }
 
   return (
     <main className="min-h-screen bg-[#F3F7FD] pb-16">
@@ -45,9 +86,9 @@ export function ItemList({ items, initialQ = "" }: { items: Item[]; initialQ?: s
                   <div className="p-4">
                     <p className="text-[13px] font-black text-[#17243C]">{it.name}</p>
                     <p className="mt-1 text-[11px] text-slate-500">{it.desc}</p>
-                    <p className="mt-2 text-[13px] font-black text-[#2168E8]">{it.price > 0 ? "Rp " + it.price.toLocaleString("id-ID") : "Harga menyusul"}</p>
+                    <p className="mt-2 text-[13px] font-black text-[#2168E8]">{it.price > 0 ? rupiah(it.price) : "Harga menyusul"}</p>
                     <p className={`mt-1 text-[11px] font-semibold ${it.stock > 0 ? "text-emerald-600" : "text-rose-600"}`}>{it.stock > 0 ? "Stok: " + it.stock : "Stok habis"}</p>
-                    <span className="mt-2 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Perlu konfirmasi</span>
+                    <button type="button" onClick={() => { setBuy(it); setErr(""); setUsername(""); setWa(""); }} disabled={it.stock <= 0} className="mt-3 w-full rounded-lg bg-[#2168E8] py-2 text-[12px] font-bold text-white disabled:opacity-40">{it.stock > 0 ? "Beli Sekarang" : "Stok Habis"}</button>
                   </div>
                 </div>
               ))}
@@ -55,6 +96,34 @@ export function ItemList({ items, initialQ = "" }: { items: Item[]; initialQ?: s
           )}
         </div>
       </section>
+
+      {buy ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(48,49,68,.5)] p-4" onClick={() => setBuy(null)}>
+          <div className="w-full max-w-[400px] rounded-2xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
+            <p className="text-[17px] font-bold text-[#121518]">Beli {buy.name}</p>
+            <p className="mt-1 text-[12px] text-[#64748B]">{rupiah(buy.price)} · Stok {buy.stock}</p>
+
+            <p className="mt-4 text-[12px] font-semibold text-[#303144]">Username Roblox</p>
+            <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username Roblox" className="mt-1 w-full rounded-xl border border-[#E2E8F0] px-3 py-2.5 text-[13px] outline-none focus:border-[#2168E8]" />
+
+            <p className="mt-3 text-[12px] font-semibold text-[#303144]">Nomor WhatsApp</p>
+            <input value={wa} onChange={(e) => setWa(e.target.value)} placeholder="08xxxxxxxxxx" className="mt-1 w-full rounded-xl border border-[#E2E8F0] px-3 py-2.5 text-[13px] outline-none focus:border-[#2168E8]" />
+
+            <p className="mt-3 text-[12px] font-semibold text-[#303144]">Metode pembayaran</p>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setPayMethod("qris")} className={`rounded-xl border-2 px-3 py-2 text-[12px] font-bold ${payMethod === "qris" ? "border-[#4F46E5] text-[#252A41]" : "border-[#E1E7F5] text-slate-500"}`}>QRIS</button>
+              <button type="button" onClick={() => setPayMethod("va")} className={`rounded-xl border-2 px-3 py-2 text-[12px] font-bold ${payMethod === "va" ? "border-[#4F46E5] text-[#252A41]" : "border-[#E1E7F5] text-slate-500"}`}>Virtual Account</button>
+            </div>
+
+            {err ? <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-[12px] font-semibold text-rose-600">{err}</p> : null}
+
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setBuy(null)} className="flex-1 rounded-xl border border-[#E2E8F0] py-2.5 text-[13px] font-semibold text-[#121518]">Batal</button>
+              <button type="button" disabled={busy} onClick={() => void submitBuy()} className="flex-1 rounded-xl bg-[#2168E8] py-2.5 text-[13px] font-bold text-white disabled:opacity-50">{busy ? "Memproses..." : "Bayar Sekarang"}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }

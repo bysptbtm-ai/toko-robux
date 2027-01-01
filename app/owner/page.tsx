@@ -6,7 +6,7 @@ import { syncPendingOrder } from "@/app/lib/midtrans-sync";
 export const dynamic = "force-dynamic";
 
 export default async function OwnerPesananPage() {
-  const pending = await prisma.order.findMany({ where: { deletedAt: null, status: "PENDING" }, select: { id: true, orderNumber: true, status: true }, take: 25 });
+  const pending = await prisma.order.findMany({ where: { deletedAt: null, status: "PENDING" }, select: { id: true, orderNumber: true, status: true, itemId: true }, take: 25 });
   await Promise.all(pending.map((o) => syncPendingOrder(o)));
 
   const [orders, pendingCount, paid, completed] = await Promise.all([
@@ -56,7 +56,7 @@ export default async function OwnerPesananPage() {
                   <td>{o.user.email}</td>
                   <td>@{o.robloxUsername}</td>
                   <td>{o.waNumber ?? "-"}</td>
-                  <td>{o.robuxAmount} R$</td>
+                  <td>{o.itemId ? "1 item" : `${o.robuxAmount} R$`}</td>
                   <td className="uppercase">{o.payMethod ?? "-"}</td>
                   <td>{o.price.toLocaleString("id-ID")} Rp</td>
                   <td className="font-semibold">{o.status}</td>

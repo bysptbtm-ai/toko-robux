@@ -29,5 +29,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       ...(p.data.status === "COMPLETED" ? { completedAt: new Date(), proofUrl: p.data.proofUrl || order.proofUrl } : {}),
     },
   });
+  if (p.data.status === "CANCELLED" && order.status === "PENDING" && order.itemId) {
+    await prisma.limitedItem.update({ where: { id: order.itemId }, data: { stock: { increment: 1 } } }).catch(() => undefined);
+  }
   return NextResponse.json({ ok: true, order: { id: updated.id, status: updated.status } });
 }
