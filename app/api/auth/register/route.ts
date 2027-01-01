@@ -17,7 +17,13 @@ export async function POST(req: Request) {
   const { name, email, password } = p.data;
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) return NextResponse.json({ error: "EMAIL_TAKEN", message: "Email sudah terdaftar" }, { status: 409 });
-  const user = await prisma.user.create({ data: { name, email, passwordHash: await hashPassword(password), role: "BUYER" } });
-  await createSession(user.id);
-  return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name, role: user.role } }, { status: 201 });
+  const passwordHash = await hashPassword(password);
+  try {
+    const user = await prisma.user.create({ data: { name, email, passwordHash, role: "BUYER" } });
+    await createSession(user.id);
+    return NextResponse.json({ ok: true, user: { id: user.id, email: user.email, name: user.name, role: user.role } }, { status: 201 });
+  } catch (e) {
+    if ((e as { code?: string }).code === "P2002") return NextResponse.json({ error: "EMAIL_TAKEN", message: "Email sudah terdaftar" }, { status: 409 });
+    throw e;
+  }
 }

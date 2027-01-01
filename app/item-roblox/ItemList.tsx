@@ -4,7 +4,7 @@
 import Image from "next/image";
 import { useMemo, useState } from "react";
 
-type Item = { id: string; name: string; desc: string; image: string };
+type Item = { id: string; name: string; desc: string; image: string; price: number; stock: number };
 
 export function ItemList({ items, initialQ = "" }: { items: Item[]; initialQ?: string }) {
   const [q, setQ] = useState(initialQ);
@@ -45,7 +45,9 @@ export function ItemList({ items, initialQ = "" }: { items: Item[]; initialQ?: s
                   <div className="p-4">
                     <p className="text-[13px] font-black text-[#17243C]">{it.name}</p>
                     <p className="mt-1 text-[11px] text-slate-500">{it.desc}</p>
-                    <span className="mt-3 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Perlu konfirmasi</span>
+                    <p className="mt-2 text-[13px] font-black text-[#2168E8]">{it.price > 0 ? "Rp " + it.price.toLocaleString("id-ID") : "Harga menyusul"}</p>
+                    <p className={`mt-1 text-[11px] font-semibold ${it.stock > 0 ? "text-emerald-600" : "text-rose-600"}`}>{it.stock > 0 ? "Stok: " + it.stock : "Stok habis"}</p>
+                    <span className="mt-2 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Perlu konfirmasi</span>
                   </div>
                 </div>
               ))}

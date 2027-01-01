@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "./db";
 
@@ -14,8 +14,14 @@ export function verifyPassword(password: string, hash: string) {
   return bcrypt.compare(password, hash);
 }
 
+function sessionSecret() {
+  const secret = process.env.SESSION_SECRET ?? "";
+  if (!secret) throw new Error("SESSION_SECRET belum di-set");
+  return secret;
+}
+
 function sign(payload: string) {
-  return createHmac("sha256", process.env.SESSION_SECRET ?? "").update(payload).digest("hex");
+  return createHmac("sha256", sessionSecret()).update(payload).digest("hex");
 }
 
 export async function createSession(userId: string) {
@@ -36,7 +42,10 @@ export async function getSessionUserId() {
   if (parts.length !== 3) return null;
   const [userId, expires, sig] = parts;
   if (Number(expires) < Date.now()) return null;
-  if (sign(`${userId}.${expires}`) !== sig) return null;
+  const expected = sign(`${userId}.${expires}`);
+  const a = Buffer.from(sig, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   return userId;
 }
 
