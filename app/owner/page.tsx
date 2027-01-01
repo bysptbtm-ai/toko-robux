@@ -1,10 +1,15 @@
 import { prisma } from "@/app/lib/db";
 import { OrderStatusButton } from "@/app/components/OrderStatusButton";
+import { AutoRefresh } from "@/app/components/AutoRefresh";
+import { syncPendingOrder } from "@/app/lib/midtrans-sync";
 
 export const dynamic = "force-dynamic";
 
 export default async function OwnerPesananPage() {
-  const [orders, pending, paid, completed] = await Promise.all([
+  const pending = await prisma.order.findMany({ where: { deletedAt: null, status: "PENDING" }, select: { id: true, orderNumber: true, status: true }, take: 25 });
+  await Promise.all(pending.map((o) => syncPendingOrder(o)));
+
+  const [orders, pendingCount, paid, completed] = await Promise.all([
     prisma.order.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100, include: { user: { select: { email: true, name: true } } } }),
     prisma.order.count({ where: { deletedAt: null, status: "PENDING" } }),
     prisma.order.count({ where: { deletedAt: null, status: "PAID" } }),
@@ -12,13 +17,14 @@ export default async function OwnerPesananPage() {
   ]);
 
   const stats = [
-    { label: "Menunggu Bayar", value: pending, cls: "text-amber-700" },
+    { label: "Menunggu Bayar", value: pendingCount, cls: "text-amber-700" },
     { label: "Sudah Dibayar", value: paid, cls: "text-blue-700" },
     { label: "Selesai", value: completed, cls: "text-emerald-700" },
   ];
 
   return (
     <div className="space-y-4">
+      <AutoRefresh enabled={pendingCount > 0} intervalMs={10000} />
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#2168E8]">Owner</p>
         <h1 className="mt-1 text-[32px] font-bold text-[#121518]">Pesanan</h1>
@@ -41,7 +47,7 @@ export default async function OwnerPesananPage() {
         ) : (
           <table className="mt-3 w-full text-left text-[12px]">
             <thead className="text-[#64748B]">
-              <tr><th className="py-2">Order</th><th>Buyer</th><th>Username Roblox</th><th>WhatsApp</th><th>Robux</th><th>Bayar</th><th>Harga</th><th>Status</th><th>Waktu</th><th></th></tr>
+              <tr><th className="py-2">Order</th><th>Buyer</th><th>Username Roblox</th><th>WhatsApp</th><th>Robux</th><th>Bayar</th><th>Harga</th><th>Status</th><th>Bukti</th><th>Waktu</th><th></th></tr>
             </thead>
             <tbody>
               {orders.map((o) => (
@@ -54,6 +60,7 @@ export default async function OwnerPesananPage() {
                   <td className="uppercase">{o.payMethod ?? "-"}</td>
                   <td>{o.price.toLocaleString("id-ID")} Rp</td>
                   <td className="font-semibold">{o.status}</td>
+                  <td>{o.proofUrl ? "Ada" : "-"}</td>
                   <td>{new Date(o.createdAt).toLocaleString("id-ID")}</td>
                   <td><OrderStatusButton id={o.id} status={o.status} /></td>
                 </tr>

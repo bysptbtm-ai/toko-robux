@@ -87,7 +87,12 @@ export function OrderStatusButton({ id, status }: { id: string; status: string }
     );
   }
   if (status === "PENDING") {
-    return <button disabled={busy} onClick={() => void setStatus("CANCELLED")} className="rounded-lg bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-50">Batalkan</button>;
+    return (
+      <div className="flex flex-wrap gap-1">
+        <button disabled={busy} onClick={() => void setStatus("PAID")} className="rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-50">Tandai Dibayar</button>
+        <button disabled={busy} onClick={() => void setStatus("CANCELLED")} className="rounded-lg bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white disabled:opacity-50">Batalkan</button>
+      </div>
+    );
   }
   return null;
 }
