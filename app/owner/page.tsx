@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import { prisma } from "@/app/lib/db";
 import { OrderStatusButton } from "@/app/components/OrderStatusButton";
 import { AutoRefresh } from "@/app/components/AutoRefresh";
@@ -47,12 +48,13 @@ export default async function OwnerPesananPage() {
         ) : (
           <table className="mt-3 w-full text-left text-[12px]">
             <thead className="text-[#64748B]">
-              <tr><th className="py-2">Order</th><th>Buyer</th><th>Username Roblox</th><th>WhatsApp</th><th>Robux</th><th>Bayar</th><th>Harga</th><th>Status</th><th>Bukti</th><th>Waktu</th><th></th></tr>
+              <tr><th className="py-2">Order</th><th>Foto</th><th>Buyer</th><th>Username Roblox</th><th>WhatsApp</th><th>Robux</th><th>Bayar</th><th>Harga</th><th>Status</th><th>Bukti</th><th>Waktu</th><th></th></tr>
             </thead>
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id} className="border-t border-[#E2E8F0]">
                   <td className="py-2 font-semibold">{o.orderNumber}</td>
+                  <td>{o.itemImage ? <img src={o.itemImage} alt={o.productName} className="h-10 w-10 rounded-lg border border-[#E2E8F0] object-contain" /> : "-"}</td>
                   <td>{o.user.email}</td>
                   <td>@{o.robloxUsername}</td>
                   <td>{o.waNumber ?? "-"}</td>

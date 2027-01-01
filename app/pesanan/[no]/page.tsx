@@ -63,6 +63,16 @@ export default async function PesananDetailPage({ params }: { params: Promise<{ 
             {order.paidAt ? <div className="flex justify-between gap-2"><dt className="text-slate-500">Dibayar</dt><dd className="font-semibold">{new Date(order.paidAt).toLocaleString("id-ID")}</dd></div> : null}
           </dl>
 
+          {order.itemId && order.itemImage ? (
+            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#E1E7F5] bg-[#F8FAFF] p-3">
+              <img src={order.itemImage} alt={order.productName} className="h-16 w-16 rounded-xl bg-white object-contain p-1" />
+              <div>
+                <p className="text-[13px] font-black text-[#252A41]">{order.productName}</p>
+                <p className="text-[11px] text-slate-500">Item Limited</p>
+              </div>
+            </div>
+          ) : null}
+
           <div className="mt-6 border-t border-[#EEF3FB] pt-5">
             <p className="text-[13px] font-black text-[#252A41]">Status Pesanan</p>
             <ol className="mt-3 space-y-3">

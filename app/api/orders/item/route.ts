@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   if (claim.count === 0) return NextResponse.json({ error: "OUT_OF_STOCK", message: "Stok item habis" }, { status: 400 });
 
   const order = await prisma.order.create({
-    data: { orderNumber: makeOrderNumber(), userId: user.id, itemId: item.id, productName: item.name, robuxAmount: 0, price: item.price ?? 0, robloxUsername: p.data.robloxUsername, waNumber: p.data.waNumber || null, payMethod: p.data.payMethod ?? null, status: "PENDING" },
+    data: { orderNumber: makeOrderNumber(), userId: user.id, itemId: item.id, itemImage: item.imageUrl ?? null, productName: item.name, robuxAmount: 0, price: item.price ?? 0, robloxUsername: p.data.robloxUsername, waNumber: p.data.waNumber || null, payMethod: p.data.payMethod ?? null, status: "PENDING" },
   });
 
   return NextResponse.json({ ok: true, order: { orderNumber: order.orderNumber, price: order.price } }, { status: 201 });

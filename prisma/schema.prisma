@@ -27,6 +27,7 @@ model Order {
   userId String
   productName String
   itemId String?
+  itemImage String?
   robuxAmount Int
   price Int
   robloxUsername String
